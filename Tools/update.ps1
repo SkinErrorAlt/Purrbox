@@ -112,6 +112,9 @@ if (-not (Test-Path $console)) { $console = $godot }
 if ($updated -or -not (Test-Path (Join-Path $Root '.godot\extension_list.cfg'))) {
     Say 'Preparing Purrbox for its first run...'
     & $console --path $Root --headless --import 2>&1 | Out-Null
+    if (-not (Test-Path (Join-Path $Root '.godot\extension_list.cfg'))) {
+        & $console --path $Root --headless --import 2>&1 | Out-Null
+    }
 }
 
 Say 'Opening Purrbox.'

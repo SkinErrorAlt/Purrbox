@@ -6,6 +6,7 @@ if not exist ".godot\extension_list.cfg" (
   echo Preparing Purrbox for its first run...
   set "CONSOLE=%GODOT:.exe=_console.exe%"
   call :prepare
+  if not exist ".godot\extension_list.cfg" call :prepare
 )
 start "" "%GODOT%" --path "%~dp0." %SCREEN%
 exit /b 0

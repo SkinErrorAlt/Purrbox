@@ -9,6 +9,8 @@ const PENDING_MS := 900000
 const DROPPED_MS := 20000
 const FORGET_MS := 600000
 const IN_FLIGHT := 4194304
+const ADDON := "res://Addons/webrtc_native/webrtc_native.gdextension"
+const LIB_CLASS := "WebRTCLibPeerConnection"
 
 var stun: Array = STUN.duplicate()
 var on_stream: Callable = Callable()
@@ -21,9 +23,21 @@ var _run := false
 var _available := true
 
 
+static func _ensure_lib() -> bool:
+	if ClassDB.class_exists(LIB_CLASS):
+		return true
+	if FileAccess.file_exists(ADDON) and not GDExtensionManager.is_extension_loaded(ADDON):
+		GDExtensionManager.load_extension(ADDON)
+	return ClassDB.class_exists(LIB_CLASS)
+
+
+static func _make_pc() -> WebRTCPeerConnection:
+	return ClassDB.instantiate(LIB_CLASS) as WebRTCPeerConnection
+
+
 func start() -> String:
-	var probe := WebRTCPeerConnection.new()
-	if probe.initialize({}) != OK:
+	var probe: WebRTCPeerConnection = _make_pc() if _ensure_lib() else null
+	if probe == null or probe.initialize({}) != OK:
 		_available = false
 		return ("Purrbox's connection add-on is missing, so it cannot reach friends. Run Update.bat, "
 			+ "which puts it back.")
@@ -170,7 +184,7 @@ func _new_link(lid: String) -> Dictionary:
 	if rec.is_empty():
 		return rec
 	_put(rec, "state", "gathering")
-	var pc := WebRTCPeerConnection.new()
+	var pc := _make_pc()
 	var servers: Array = []
 	for url: String in stun:
 		servers.append({"urls": [url]})
