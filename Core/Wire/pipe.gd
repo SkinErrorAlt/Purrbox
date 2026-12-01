@@ -7,13 +7,13 @@ const MAX_DATA := 1048576
 const PIECE := 8192
 
 var tcp: StreamPeerTCP
-var io: StreamPeer
+var io
 var why := ""
 var timeout_ms := 30000
 var halt: Callable = Callable()
 
 
-func _init(t: StreamPeerTCP, over: StreamPeer = null) -> void:
+func _init(t: StreamPeerTCP, over: Variant = null) -> void:
 	tcp = t
 	io = over if over != null else t
 
@@ -29,6 +29,8 @@ func halted() -> bool:
 
 
 func alive() -> bool:
+	if tcp == null:
+		return io.alive()
 	tcp.poll()
 	if tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
 		return false
@@ -158,6 +160,9 @@ func expect(t: String) -> Dictionary:
 
 
 func close() -> void:
+	if tcp == null:
+		io.close()
+		return
 	if io is StreamPeerTLS:
 		(io as StreamPeerTLS).disconnect_from_stream()
 	tcp.disconnect_from_host()

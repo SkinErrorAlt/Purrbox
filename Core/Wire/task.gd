@@ -12,6 +12,7 @@ var _from := 0
 var _why := ""
 var _stop := false
 var _result: Dictionary = {}
+var _extra: Dictionary = {}
 
 
 func _init(k: String = "") -> void:
@@ -25,6 +26,19 @@ func begin(total: int, from: int) -> void:
 	_from = from
 	_done = from
 	_m.unlock()
+
+
+func put_extra(key: String, value: Variant) -> void:
+	_m.lock()
+	_extra[key] = value
+	_m.unlock()
+
+
+func extra() -> Dictionary:
+	_m.lock()
+	var e := _extra.duplicate()
+	_m.unlock()
+	return e
 
 
 func asking() -> void:

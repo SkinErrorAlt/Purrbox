@@ -7,14 +7,15 @@ const TICK := 0.25
 
 var mod
 
+var _make: Button
 var _code: LineEdit
 var _copy: Button
-var _fresh: Button
-var _reach: Label
-var _router: Button
 var _paste: LineEdit
 var _connect: Button
-var _join_note: Label
+var _reply_box: VBoxContainer
+var _reply: LineEdit
+var _copy_reply: Button
+var _note: Label
 var _friends: VBoxContainer
 var _incoming: VBoxContainer
 var _moving: VBoxContainer
@@ -28,9 +29,8 @@ var _offer_notes: Dictionary = {}
 var _counted: Dictionary = {}
 var _tick := 0.0
 var _copied_until := 0
-var _join_seen: Task
-var _copy_when_ready := false
-
+var _reply_copied_until := 0
+var _seen_use: Task
 
 func _init(owner: Variant) -> void:
 	mod = owner
@@ -66,8 +66,7 @@ func _build() -> void:
 	col.add_theme_constant_override("separation", 16)
 	scroll.add_child(col)
 
-	_build_code(col)
-	_build_join(col)
+	_build_connect(col)
 	_friends = _stack(_card(col, "Friends", "Send them a file, or see what they have shared with you."))
 	var files := _card(col, "Files", "")
 	_incoming = _stack(files)
@@ -181,43 +180,58 @@ func _line(into: Control, icon: String, text: String, tail: String) -> HBoxConta
 	return h
 
 
-func _build_code(col: Control) -> void:
-	var body := _card(col, "Let a friend connect to you",
-		"Copy this code and send it to one friend. Each code works once.")
-	_code = LineEdit.new()
-	_code.editable = false
-	_code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_code.custom_minimum_size.y = float(Look.metric("touch_target", 44))
-	_code.placeholder_text = "Your code appears here"
-	body.add_child(_code)
+func _step(into: Control, text: String) -> void:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 1.0
+	l.add_theme_color_override("font_color", Look.color("text"))
+	into.add_child(l)
+
+
+func _code_field(placeholder: String) -> LineEdit:
+	var e := LineEdit.new()
+	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	e.custom_minimum_size.y = float(Look.metric("touch_target", 44))
+	e.placeholder_text = placeholder
+	return e
+
+
+func _build_connect(col: Control) -> void:
+	var body := _card(col, "Connect with a friend",
+		"Swap codes once, through any chat. After that it is just your computer and theirs.")
+	_step(body, "1.  Make a code and send it to your friend")
 	var row := _flow(body)
-	_copy = _button("Copy code", "check", true, _on_copy)
+	_make = _button("Make a code", "plus", true, func() -> void: mod.make_code())
+	row.add_child(_make)
+	_copy = _button("Copy code", "check", false, _on_copy)
 	row.add_child(_copy)
-	_fresh = _button("Make a new code", "refresh", false, func() -> void:
-		_code.text = mod.new_invite())
-	_fresh.tooltip_text = "The old code stops working. Use this if you sent it to the wrong person."
-	row.add_child(_fresh)
-	_reach = _dim("")
-	body.add_child(_reach)
-	_router = _button("Let friends outside my network connect", "wifi", false, func() -> void:
-		mod.open_router())
-	_router.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	body.add_child(_router)
-
-
-func _build_join(col: Control) -> void:
-	var body := _card(col, "Connect to a friend", "Paste the code your friend sent you.")
-	_paste = LineEdit.new()
-	_paste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_paste.custom_minimum_size.y = float(Look.metric("touch_target", 44))
-	_paste.placeholder_text = "PURR-..."
+	_code = _code_field("Your code appears here")
+	_code.editable = false
+	body.add_child(_code)
+	_step(body, "2.  Paste the code your friend sends you")
+	_paste = _code_field("PURR:...")
 	_paste.text_submitted.connect(func(_t: String) -> void: _on_connect())
 	body.add_child(_paste)
-	var row := _flow(body)
-	_connect = _button("Connect", "plus", true, _on_connect)
-	row.add_child(_connect)
-	_join_note = _dim("")
-	body.add_child(_join_note)
+	var row2 := _flow(body)
+	_connect = _button("Connect", "check", true, _on_connect)
+	row2.add_child(_connect)
+	_reply_box = VBoxContainer.new()
+	_reply_box.add_theme_constant_override("separation", 8)
+	_reply_box.visible = false
+	body.add_child(_reply_box)
+	_step(_reply_box, "3.  Send this reply code back to them")
+	_reply = _code_field("")
+	_reply.editable = false
+	_reply_box.add_child(_reply)
+	var row3 := _flow(_reply_box)
+	_copy_reply = _button("Copy reply code", "check", true, func() -> void:
+		DisplayServer.clipboard_set(_reply.text)
+		_copy_reply.text = "Copied"
+		_reply_copied_until = Time.get_ticks_msec() + 2000)
+	row3.add_child(_copy_reply)
+	_note = _dim("")
+	body.add_child(_note)
 
 
 func _limit_row() -> Control:
@@ -244,10 +258,6 @@ func _limit_row() -> Control:
 
 
 func _on_copy() -> void:
-	if not mod.hosting():
-		mod.begin_hosting()
-		_copy_when_ready = true
-		return
 	if _code.text.is_empty():
 		return
 	DisplayServer.clipboard_set(_code.text)
@@ -258,10 +268,10 @@ func _on_copy() -> void:
 func _on_connect() -> void:
 	var code := _paste.text.strip_edges()
 	if code.is_empty():
-		_join_note.text = "Paste a code first."
+		_note.text = "Paste a code first."
 		return
-	mod.join(code)
-	_join_note.text = "Connecting..."
+	mod.use_code(code)
+	_note.text = "Working..."
 
 
 func _process(delta: float) -> void:
@@ -276,8 +286,7 @@ func _process(delta: float) -> void:
 func _refresh() -> void:
 	if _code == null:
 		return
-	_refresh_code()
-	_refresh_join()
+	_refresh_connect()
 	_rebuild_if("friends", _friends_sig(), _fill_friends)
 	_rebuild_if("incoming", _incoming_sig(), _fill_incoming)
 	_rebuild_if("moving", _moving_sig(), _fill_moving)
@@ -298,54 +307,56 @@ func _clear(box: Control) -> void:
 		c.queue_free()
 
 
-func _refresh_code() -> void:
+func _refresh_connect() -> void:
+	var now := Time.get_ticks_msec()
 	if not mod.trouble.is_empty():
-		_code.text = ""
-		_reach.text = mod.trouble
-		_reach.add_theme_color_override("font_color", Look.color("danger"))
+		_note.text = mod.trouble
+		_note.add_theme_color_override("font_color", Look.color("danger"))
+		_make.disabled = true
+		_connect.disabled = true
 		_copy.disabled = true
-		_fresh.disabled = true
-		_router.visible = false
 		return
-	if not mod.hosting():
-		_code.text = ""
-		_fresh.visible = false
-		_router.visible = false
-		var starting: bool = mod.want_host and mod.host_trouble.is_empty()
-		_copy.text = "Getting ready..." if starting else "Make my code"
-		_copy.disabled = starting
-		_code.placeholder_text = "Press Make my code, then send it to a friend"
-		_reach.text = mod.host_trouble if not mod.host_trouble.is_empty() 			else "Nobody can connect to you until you make a code."
-		return
-	_fresh.visible = true
-	var code: String = mod.invite()
-	if _code.text != code:
-		_code.text = code
-	_copy.disabled = code.is_empty()
-	_fresh.disabled = code.is_empty()
-	if _copy_when_ready and not code.is_empty():
-		_copy_when_ready = false
-		_on_copy()
-	elif Time.get_ticks_msec() > _copied_until and _copy.text != "Copy code":
+	var ready: bool = mod.wire != null
+	var ct: Task = mod.code_task
+	var making := ct != null and not ct.finished()
+	_make.disabled = not ready or making
+	_make.text = "Making a code..." if making else ("Make another code" if not _code.text.is_empty() else "Make a code")
+	if ct != null and ct.finished():
+		var code := str(ct.result().get("code", "")) if ct.ok() else ""
+		if ct.ok() and _code.text != code:
+			_code.text = code
+		elif not ct.ok() and _note.text != ct.why():
+			_note.text = ct.why()
+	_copy.disabled = _code.text.is_empty()
+	if now > _copied_until and _copy.text != "Copy code":
 		_copy.text = "Copy code"
-	_reach.text = mod.reach_note()
-	_router.visible = mod.hosting() and mod.outside.is_empty() and mod.router_task == null
-	if mod.hosting():
-		_router.tooltip_text = ("Asks your router to send port %d to this computer, so a friend "
-			+ "who is not on your Wi-Fi can reach you.") % mod.wire.host.port
-
-
-func _refresh_join() -> void:
-	var t: Task = mod.join_task
-	_connect.disabled = t != null and not t.finished()
-	if t == null or not t.finished() or t == _join_seen:
+	if now > _reply_copied_until and _copy_reply.text != "Copy reply code":
+		_copy_reply.text = "Copy reply code"
+	var ut: Task = mod.use_task
+	_connect.disabled = not ready
+	if ut == null:
+		_reply_box.visible = false
 		return
-	_join_seen = t
-	if t.ok():
-		_join_note.text = "Connected to %s." % str(t.result().get("name", "your friend"))
+	var reply := str(ut.extra().get("reply", ""))
+	_reply_box.visible = not reply.is_empty() and not ut.finished()
+	if _reply.text != reply:
+		_reply.text = reply
+	if not ut.finished():
+		if not reply.is_empty():
+			_note.text = "Waiting for them to paste your reply code. Keep Purrbox open."
+		elif ut.state() != "waiting":
+			_note.text = "Connecting..."
+		return
+	if ut == _seen_use:
+		return
+	_seen_use = ut
+	_note.remove_theme_color_override("font_color")
+	_note.add_theme_color_override("font_color", Look.color("text_dim"))
+	if ut.ok():
+		_note.text = "Connected to %s. You can send files now." % str(ut.result().get("name", "your friend"))
 		_paste.text = ""
 	else:
-		_join_note.text = t.why()
+		_note.text = ut.why()
 
 
 func _friends_sig() -> String:
@@ -353,7 +364,7 @@ func _friends_sig() -> String:
 		return "none"
 	var parts := PackedStringArray()
 	for p: Dictionary in mod.wire.peers():
-		parts.append("%s:%s:%s" % [p.id, p.name, p.can_dial])
+		parts.append("%s:%s:%s" % [p.id, p.name, p.get("online", false)])
 		var l: Dictionary = mod.lists.get(p.id, {})
 		if not l.is_empty():
 			parts.append("%s:%d:%s" % [l.task != null, (l.files as Array).size(), l.why])
@@ -371,14 +382,11 @@ func _fill_friends() -> void:
 		return
 	for p: Dictionary in mod.wire.peers():
 		var v := _well(_friends)
-		_line(v, "user", str(p.name), "")
+		var live: bool = p.get("online", false)
+		_line(v, "user", str(p.name), "Connected" if live else "Not connected")
 		var pid: String = p.id
-		if not p.can_dial:
-			v.add_child(_dim("They connected to you. A file you send them waits under See their files on their side."))
-			var only := _flow(v)
-			only.add_child(_button("Send a file", "upload", true, func() -> void:
-				_pick_file("Pick a file for " + str(p.name), func(path: String) -> void:
-					mod.wire.share(path, [pid]))))
+		if not live:
+			v.add_child(_dim("To reconnect, swap codes with them again above. Both of you need Purrbox open."))
 			continue
 		var row := _flow(v)
 		row.add_child(_button("Send a file", "upload", true, func() -> void:
@@ -592,7 +600,7 @@ func _fill_shared() -> void:
 	_shared.add_child(t)
 	var list: Array = mod.wire.shares()
 	if list.is_empty():
-		_shared.add_child(_dim("Nothing yet. A file you share can be fetched by any friend while this is open."))
+		_shared.add_child(_dim("Nothing yet. A file you share can be fetched by any connected friend."))
 	for s: Dictionary in list:
 		var path := str(s.path)
 		var size := -1

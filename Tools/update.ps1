@@ -38,6 +38,7 @@ try {
 }
 
 $isClone = Test-Path (Join-Path $Root '.git')
+$updated = $false
 if ($latest) {
     if ($isClone) {
         $git = Get-Command git -ErrorAction SilentlyContinue
@@ -46,7 +47,7 @@ if ($latest) {
             Say 'This is a working copy, not a downloaded one, so it is left exactly as it is.'
         } else {
             & git -C $Root pull --ff-only origin $Branch
-            if ($LASTEXITCODE -ne 0) { Say 'The update could not be applied. Opening the version you have.' }
+            if ($LASTEXITCODE -ne 0) { Say 'The update could not be applied. Opening the version you have.' } else { $updated = $true }
         }
     } else {
         $have = if (Test-Path $VersionFile) { (Get-Content $VersionFile -Raw).Trim() } else { '' }
@@ -69,6 +70,7 @@ if ($latest) {
                     /XF 'godot_path.txt' 'screen.txt' 'version.txt' | Out-Null
                 if ($LASTEXITCODE -ge 8) { throw 'Copying the new files failed.' }
                 Set-Content -Path $VersionFile -Value $latest -Encoding ASCII
+                $updated = $true
                 Say 'Updated.'
             } catch {
                 Say "The update did not finish: $($_.Exception.Message) Opening the version you have."
@@ -107,7 +109,7 @@ if (-not $godot) {
 
 $console = $godot -replace '\.exe$', '_console.exe'
 if (-not (Test-Path $console)) { $console = $godot }
-if (-not (Test-Path (Join-Path $Root '.godot\imported'))) {
+if ($updated -or -not (Test-Path (Join-Path $Root '.godot\extension_list.cfg'))) {
     Say 'Preparing Purrbox for its first run...'
     & $console --path $Root --headless --import 2>&1 | Out-Null
 }

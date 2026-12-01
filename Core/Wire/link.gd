@@ -10,6 +10,10 @@ const ASK_TLS := "T"
 const DIAL_MS := 10000
 
 
+static func binding(cert_pem: String) -> String:
+	return Keys.cert_fingerprint(cert_pem).slice(0, 16).hex_encode()
+
+
 static func _nonce_ok(n: String) -> bool:
 	if n.length() != 64:
 		return false
@@ -111,7 +115,7 @@ static func accept(tcp: StreamPeerTCP, key: CryptoKey, cert: X509Certificate, ha
 
 
 static func client_hello(p: Pipe, key: CryptoKey, pub_pem: String, own_id: String, own_name: String,
-		cert_pem: String, expect_id: String, token: String) -> Dictionary:
+		bind_hex: String, expect_id: String, token: String) -> Dictionary:
 	var hi := p.expect("hi")
 	if hi.is_empty():
 		return {"why": p.why}
@@ -123,8 +127,7 @@ static func client_hello(p: Pipe, key: CryptoKey, pub_pem: String, own_id: Strin
 		return {"why": ("That Purrbox's identity has changed since you last connected. Nothing was "
 			+ "sent. Ask its owner whether they reinstalled, and join again with a new invite.")}
 	var mine := Keys.random_hex(32)
-	var fp_hex := Keys.cert_fingerprint(cert_pem).hex_encode()
-	var sig := Keys.sign(key, "%s|client|%s|%s" % [PROTOCOL, str(hi.nonce), fp_hex])
+	var sig := Keys.sign(key, "%s|client|%s|%s" % [PROTOCOL, str(hi.nonce), bind_hex])
 	var me := {"t": "me", "v": 1, "nonce": mine, "pub": pub_pem, "name": own_name, "sig": sig}
 	if not token.is_empty():
 		me["token"] = token
@@ -139,7 +142,7 @@ static func client_hello(p: Pipe, key: CryptoKey, pub_pem: String, own_id: Strin
 
 
 static func server_hello(p: Pipe, key: CryptoKey, pub_pem: String, own_name: String,
-		own_cert_pem: String, admit: Callable) -> Dictionary:
+		bind_hex: String, admit: Callable) -> Dictionary:
 	var nonce := Keys.random_hex(32)
 	if not p.send({"t": "hi", "v": 1, "nonce": nonce, "pub": pub_pem, "name": own_name}):
 		return {"why": p.why}
@@ -148,9 +151,8 @@ static func server_hello(p: Pipe, key: CryptoKey, pub_pem: String, own_name: Str
 		return {"why": p.why}
 	var their_pub := str(me.get("pub", ""))
 	var cid := Keys.device_id(their_pub)
-	var fp_hex := Keys.cert_fingerprint(own_cert_pem).hex_encode()
 	if cid.is_empty() or not _nonce_ok(str(me.get("nonce", ""))) \
-			or not Keys.verify(their_pub, "%s|client|%s|%s" % [PROTOCOL, nonce, fp_hex], str(me.get("sig", ""))):
+			or not Keys.verify(their_pub, "%s|client|%s|%s" % [PROTOCOL, nonce, bind_hex], str(me.get("sig", ""))):
 		p.refuse("That device could not prove who it is, so it was not let in.")
 		return {"why": "A device failed to prove who it is."}
 	var name := str(me.get("name", "")).left(64)

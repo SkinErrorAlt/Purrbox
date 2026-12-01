@@ -18,6 +18,8 @@ var _server := TCPServer.new()
 var _thread: Thread
 var _m := Mutex.new()
 var _running := false
+var _listening := false
+var _sm := Mutex.new()
 var _sessions: Array[Thread] = []
 var _activity: Array = []
 
@@ -31,10 +33,51 @@ func start(want_port: int, bind: String = "*") -> String:
 		return ("Could not listen on port %d. Another program, or another Purrbox, may already be "
 			+ "using it.") % want_port
 	port = _server.get_local_port()
+	_m.lock()
+	_listening = true
+	_m.unlock()
+	begin()
+	return ""
+
+
+func begin() -> void:
+	if _thread != null:
+		return
+	_m.lock()
 	_running = true
+	_m.unlock()
 	_thread = Thread.new()
 	_thread.start(_accept_loop)
-	return ""
+
+
+func listening() -> bool:
+	_m.lock()
+	var l := _listening
+	_m.unlock()
+	return l
+
+
+func stop_listening() -> void:
+	_m.lock()
+	_listening = false
+	_m.unlock()
+	_server.stop()
+	port = 0
+
+
+func adopt(tube: Variant, lid: String) -> void:
+	if not running():
+		tube.mark_closed()
+		return
+	var t := Thread.new()
+	_sm.lock()
+	if _sessions.size() >= MAX_SESSIONS * 4:
+		_sm.unlock()
+		tube.close()
+		return
+	_sessions.append(t)
+	_sm.unlock()
+	t.start(_stream_session.bind(tube, lid))
 
 
 func running() -> bool:
@@ -69,29 +112,48 @@ func activity() -> Array:
 func _accept_loop() -> void:
 	while running():
 		_reap()
-		if _server.is_connection_available():
+		if listening() and _server.is_connection_available():
 			var tcp := _server.take_connection()
-			if _sessions.size() >= MAX_SESSIONS:
+			_sm.lock()
+			var full := _sessions.size() >= MAX_SESSIONS
+			var t := Thread.new()
+			if not full:
+				_sessions.append(t)
+			_sm.unlock()
+			if full:
 				tcp.disconnect_from_host()
 				continue
-			var t := Thread.new()
-			_sessions.append(t)
 			t.start(_session.bind(tcp))
 			continue
 		OS.delay_msec(10)
-	for t: Thread in _sessions:
-		t.wait_to_finish()
+	_sm.lock()
+	var left := _sessions.duplicate()
 	_sessions.clear()
+	_sm.unlock()
+	for t: Thread in left:
+		t.wait_to_finish()
 
 
 func _reap() -> void:
+	_sm.lock()
 	var keep: Array[Thread] = []
+	var done: Array[Thread] = []
 	for t: Thread in _sessions:
-		if t.is_alive():
+		if t.is_alive() or not t.is_started():
 			keep.append(t)
 		else:
-			t.wait_to_finish()
+			done.append(t)
 	_sessions = keep
+	_sm.unlock()
+	for t: Thread in done:
+		t.wait_to_finish()
+
+
+func _stream_session(tube: Variant, lid: String) -> void:
+	var p := Pipe.new(null, tube)
+	p.timeout_ms = GREETING_MS
+	p.halt = stopping
+	_serve_pipe(p, lid)
 
 
 func _session(tcp: StreamPeerTCP) -> void:
@@ -118,10 +180,17 @@ func _session(tcp: StreamPeerTCP) -> void:
 		return
 	var p: Pipe = a.pipe
 	p.timeout_ms = GREETING_MS
-	var who := Link.server_hello(p, wire.key, wire.pub_pem, wire.name, wire.cert_pem, Callable(wire, "admit"))
+	_serve_pipe(p, "")
+
+
+func _serve_pipe(p: Pipe, lid: String) -> void:
+	var who := Link.server_hello(p, wire.key, wire.pub_pem, wire.name, Link.binding(wire.cert_pem),
+		Callable(wire, "admit"))
 	if who.has("why"):
 		p.close()
 		return
+	if not lid.is_empty():
+		wire.bound(lid, who.id)
 	p.timeout_ms = IDLE_MS
 	while running():
 		var m := p.expect("")

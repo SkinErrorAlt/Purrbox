@@ -2,7 +2,7 @@
 cd /d "%~dp0"
 call "%~dp0Tools\find_godot.bat"
 if not defined GODOT goto :noengine
-if not exist ".godot\imported" (
+if not exist ".godot\extension_list.cfg" (
   echo Preparing Purrbox for its first run...
   set "CONSOLE=%GODOT:.exe=_console.exe%"
   call :prepare

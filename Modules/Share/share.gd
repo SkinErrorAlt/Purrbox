@@ -10,16 +10,11 @@ const KEEP_TASKS := 30
 
 var wire: Wire
 var trouble := ""
-var host_trouble := ""
-var outside := ""
-var router_note := ""
-var router_task: Task
 var tasks: Array = []
 var lists: Dictionary = {}
-var join_task: Task
-var want_host := false
+var code_task: Task
+var use_task: Task
 
-var _invite := ""
 var _opening: Thread
 var _pending: Wire
 
@@ -27,11 +22,6 @@ var _pending: Wire
 func build_screen(_screen_id: String) -> Control:
 	start()
 	return Screen.new(self)
-
-
-func background() -> void:
-	if bool(Cfg.get_value("share.hosting", false)):
-		begin_hosting()
 
 
 func start() -> void:
@@ -54,26 +44,6 @@ func _poll_loop() -> void:
 		await tree.create_timer(0.25).timeout
 
 
-func begin_hosting() -> void:
-	want_host = true
-	Cfg.set_value("share.hosting", true)
-	if wire == null:
-		start()
-		return
-	_host()
-
-
-func _host() -> void:
-	if wire.host != null:
-		return
-	for i in 6:
-		host_trouble = wire.host_on(Wire.DEFAULT_PORT + i)
-		if host_trouble.is_empty():
-			break
-	if hosting() and bool(Cfg.get_value("share.router", false)):
-		open_router()
-
-
 func closing() -> void:
 	if _opening != null:
 		_opening.wait_to_finish()
@@ -81,10 +51,6 @@ func closing() -> void:
 	if wire != null:
 		wire.close()
 		wire = null
-
-
-func hosting() -> bool:
-	return wire != null and wire.host != null
 
 
 func limit_bytes() -> int:
@@ -99,61 +65,26 @@ func limit_label() -> String:
 	return str(Modules.setting("share", "limit"))
 
 
-func address() -> String:
-	if not outside.is_empty():
-		return outside
-	var local := wire.local_addresses()
-	return local[0] if not local.is_empty() else "127.0.0.1"
-
-
-func invite() -> String:
-	if not hosting():
-		return ""
-	if _invite.is_empty() or not wire.token_open(_invite):
-		_invite = wire.invite(address(), wire.host.port)
-	return _invite
-
-
-func new_invite() -> String:
-	if not _invite.is_empty() and wire != null:
-		wire.revoke(_invite)
-	_invite = ""
-	return invite()
-
-
-func reach_note() -> String:
-	if not hosting():
-		return host_trouble
-	if router_task != null:
-		return "Asking your router to let friends from outside in..."
-	if not outside.is_empty():
-		return "Friends anywhere can use this code."
-	if not router_note.is_empty():
-		return router_note
-	return "Friends on your own network can use this code."
-
-
-func open_router() -> void:
-	if not hosting() or router_task != null:
+func make_code() -> void:
+	if wire == null or (code_task != null and not code_task.finished()):
 		return
-	Cfg.set_value("share.router", true)
-	router_task = wire.open_router(wire.host.port)
+	code_task = wire.make_code()
 
 
-func join(code: String) -> void:
+func use_code(code: String) -> void:
 	if wire == null:
 		return
-	join_task = wire.join(code)
+	if use_task != null and not use_task.finished():
+		use_task.stop()
+	use_task = wire.use_code(code)
 
 
 func send(peer_id: String, path: String) -> void:
-	var t := wire.push(peer_id, path)
-	_keep(t, peer_id, path.get_file())
+	_keep(wire.push(peer_id, path), peer_id, path.get_file())
 
 
 func fetch(peer_id: String, sid: String, name: String, folder: String) -> void:
-	var t := wire.pull(peer_id, sid, folder)
-	_keep(t, peer_id, name)
+	_keep(wire.pull(peer_id, sid, folder), peer_id, name)
 
 
 func look(peer_id: String) -> void:
@@ -185,23 +116,16 @@ func poll() -> void:
 		_opening = null
 		if why.is_empty():
 			wire = _pending
+			var rtc := wire.start_mesh()
+			if not rtc.is_empty():
+				trouble = rtc
 		else:
 			trouble = why
 		_pending = null
-		if wire != null and want_host:
-			_host()
 	if wire == null:
 		return
 	wire.max_bytes = limit_bytes()
 	wire.poll()
-	if router_task != null and router_task.finished():
-		if router_task.ok():
-			outside = str(router_task.result().get("outside", ""))
-			router_note = ""
-			new_invite()
-		else:
-			router_note = router_task.why()
-		router_task = null
 	for pid: String in lists:
 		var l: Dictionary = lists[pid]
 		var t: Task = l.get("task")

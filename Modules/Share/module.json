@@ -7,7 +7,6 @@
   "tier": "main",
   "entry": "share.gd",
   "min_width": 380,
-  "background": true,
 
   "touches": [],
   "sync": [],

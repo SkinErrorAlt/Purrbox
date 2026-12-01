@@ -8,9 +8,11 @@ const Flow := preload("res://Core/Wire/flow.gd")
 const Task := preload("res://Core/Wire/task.gd")
 const Host := preload("res://Core/Wire/host.gd")
 const Archive := preload("res://Core/Wire/archive.gd")
+const Rtc := preload("res://Core/Wire/mesh.gd")
 
 const DEFAULT_PORT := 47820
 const INVITE_HOURS := 72
+const DIAL_MS := 15000
 
 var dir := ""
 var name := "Purrbox"
@@ -21,6 +23,7 @@ var cert: X509Certificate
 var cert_pem := ""
 var pub_pem := ""
 var host: Host
+var mesh: Rtc
 var max_bytes := 0
 var auto_accept := ""
 
@@ -51,7 +54,40 @@ func open(folder: String, display_name: String, inbox_dir: String) -> String:
 	_tokens = _read("tokens.json")
 	_shares = _read("shares.json")
 	_landing = _read("landing.json")
+	host = Host.new(self)
+	host.begin()
 	return ""
+
+
+func start_mesh(stun: Array = Rtc.STUN) -> String:
+	if mesh != null:
+		return ""
+	var m := Rtc.new()
+	m.stun = stun.duplicate()
+	m.on_stream = func(lid: String, tube: Variant) -> void:
+		if host != null:
+			host.adopt(tube, lid)
+	var why := m.start()
+	if why.is_empty():
+		mesh = m
+	return why
+
+
+func fp16() -> String:
+	return Link.binding(cert_pem)
+
+
+func bound(lid: String, peer_id: String) -> void:
+	if mesh == null:
+		return
+	mesh.set_info(lid, "peer", peer_id)
+	var fp := str(mesh.info(lid).get("their_fp", ""))
+	if not fp.is_empty():
+		_remember(peer_id, {"fp16": fp})
+
+
+func online(peer_id: String) -> bool:
+	return mesh != null and not mesh.link_for(peer_id).is_empty()
 
 
 func _load_identity() -> String:
@@ -98,12 +134,19 @@ func _write(file: String, data: Dictionary) -> void:
 
 
 func close() -> void:
-	stop_hosting()
 	_m.lock()
 	var tasks := _tasks.duplicate()
 	_m.unlock()
 	for t: Task in tasks:
 		t.stop()
+	if mesh != null:
+		mesh.stop()
+		mesh.on_stream = Callable()
+		mesh = null
+	stop_hosting()
+	if host != null:
+		host.stop()
+		host = null
 	for t: Task in tasks:
 		if t.thread != null:
 			t.thread.wait_to_finish()
@@ -131,6 +174,9 @@ func peers() -> Array:
 		out.append({"id": pid, "name": p.get("name", ""), "host": p.get("host", ""),
 			"port": int(p.get("port", 0)), "can_dial": p.has("cert")})
 	_m.unlock()
+	for p: Dictionary in out:
+		p.online = online(p.id)
+		p.can_dial = p.can_dial or p.online
 	return out
 
 
@@ -355,19 +401,14 @@ func too_big(size: int) -> String:
 
 
 func host_on(want_port: int = DEFAULT_PORT, bind: String = "*") -> String:
-	if host != null:
+	if host.listening():
 		return ""
-	host = Host.new(self)
-	var why := host.start(want_port, bind)
-	if not why.is_empty():
-		host = null
-	return why
+	return host.start(want_port, bind)
 
 
 func stop_hosting() -> void:
-	if host != null:
-		host.stop()
-		host = null
+	if host != null and host.listening():
+		host.stop_listening()
 	if not _router.is_empty():
 		var u: UPNP = _router.upnp
 		u.delete_port_mapping(int(_router.port), "TCP")
@@ -394,7 +435,8 @@ func open_router(port: int) -> Task:
 		task.begin(0, 0)
 		var u := UPNP.new()
 		if u.discover(2000, 2, "InternetGatewayDevice") != UPNP.UPNP_RESULT_SUCCESS \
-				or u.get_gateway() == null or not u.get_gateway().is_valid_gateway():
+				or u.get_device_count() == 0 or u.get_gateway() == null \
+				or not u.get_gateway().is_valid_gateway():
 			task.fail("The router did not answer. It may not allow programs to open a port, "
 				+ "so the port has to be opened by hand, or your friend hosts instead.")
 			return
@@ -417,19 +459,48 @@ func _spawn(task: Task, work: Callable) -> Task:
 	return task
 
 
+func _stream(task: Task, lid: String, who: String) -> Pipe:
+	var tube := mesh.open_stream(lid)
+	var deadline := Time.get_ticks_msec() + DIAL_MS
+	while not tube.is_open():
+		if not tube.alive() or Time.get_ticks_msec() > deadline or task.stopping():
+			tube.close()
+			task.fail("Could not open a connection to %s. They may have just closed Purrbox." % who)
+			return null
+		OS.delay_msec(5)
+	var pipe := Pipe.new(null, tube)
+	pipe.halt = task.stopping
+	return pipe
+
+
 func _open(task: Task, peer_id: String) -> Pipe:
 	_m.lock()
 	var p: Dictionary = _peers.get(peer_id, {}).duplicate()
 	_m.unlock()
-	if p.is_empty() or not p.has("cert"):
-		task.fail("This Purrbox has no address for that friend. Join them with an invite from them first.")
+	if p.is_empty():
+		task.fail("That friend is not paired with this Purrbox.")
+		return null
+	var who := str(p.get("name", "your friend"))
+	var lid := mesh.link_for(peer_id) if mesh != null else ""
+	if not lid.is_empty() and not str(p.get("fp16", "")).is_empty():
+		var rtc := _stream(task, lid, who)
+		if rtc == null:
+			return null
+		var hi := Link.client_hello(rtc, key, pub_pem, id, name, str(p.fp16), peer_id, "")
+		if hi.has("why"):
+			rtc.close()
+			task.fail(str(hi.why))
+			return null
+		return rtc
+	if not p.has("cert"):
+		task.fail("You are not connected to %s right now. Make a code and swap it with them to reconnect." % who)
 		return null
 	var d := Link.dial(str(p.host), int(p.port), str(p.cert), task.stopping)
 	if d.has("why"):
 		task.fail(str(d.why))
 		return null
 	var pipe: Pipe = d.pipe
-	var hello := Link.client_hello(pipe, key, pub_pem, id, name, str(p.cert), peer_id, "")
+	var hello := Link.client_hello(pipe, key, pub_pem, id, name, Link.binding(str(p.cert)), peer_id, "")
 	if hello.has("why"):
 		pipe.close()
 		task.fail(str(hello.why))
@@ -453,7 +524,7 @@ func join(code: String) -> Task:
 			task.fail(str(d.why))
 			return
 		var pipe: Pipe = d.pipe
-		var hello := Link.client_hello(pipe, key, pub_pem, id, name, c.cert, "",
+		var hello := Link.client_hello(pipe, key, pub_pem, id, name, Link.binding(c.cert), "",
 			(inv.token as PackedByteArray).hex_encode())
 		if hello.has("why"):
 			pipe.close()
@@ -464,6 +535,120 @@ func join(code: String) -> Task:
 		_remember(hello.id, {"name": hello.name, "their_name": hello.name, "pub": hello.pub,
 			"cert": c.cert, "host": inv.host, "port": inv.port})
 		task.succeed({"peer": hello.id, "name": hello.name}))
+
+
+func _new_token() -> String:
+	var token := Crypto.new().generate_random_bytes(Invite.TOKEN_BYTES)
+	_m.lock()
+	_tokens[Keys.sha256(token).hex_encode()] = int(Time.get_unix_time_from_system()) + INVITE_HOURS * 3600
+	_write("tokens.json", _tokens)
+	_m.unlock()
+	return token.hex_encode()
+
+
+func _gathered(task: Task, lid: String) -> Dictionary:
+	var s := mesh.wait_for(lid, ["waiting", "ready", "connected"], 20000, task.stopping)
+	var info := mesh.info(lid)
+	if s != "waiting" and s != "ready":
+		task.fail(str(info.get("why", "")) if not str(info.get("why", "")).is_empty()
+			else "Purrbox could not work out how to be reached from outside.")
+		return {}
+	return info
+
+
+func make_code() -> Task:
+	return _spawn(Task.new("code"), func(task: Task) -> void:
+		task.begin(0, 0)
+		if mesh == null:
+			task.fail("Sharing is not ready yet.")
+			return
+		var lid := mesh.offer()
+		var info := _gathered(task, lid)
+		if info.is_empty():
+			return
+		var code := Invite.encode_rtc({"k": "o", "lid": lid, "fp": fp16(), "tk": _new_token(),
+			"d": info.desc, "c": info.cands})
+		task.succeed({"code": code, "lid": lid}))
+
+
+func use_code(code: String) -> Task:
+	return _spawn(Task.new("join"), func(task: Task) -> void:
+		task.begin(0, 0)
+		if mesh == null:
+			task.fail("Sharing is not ready yet.")
+			return
+		var d := Invite.decode_rtc(code)
+		if d.has("why"):
+			task.fail(str(d.why))
+			return
+		if str(d.fp) == fp16():
+			task.fail("That is your own code. Send it to your friend, and paste the code they send back.")
+			return
+		if d.k == "o":
+			_answer_code(task, d)
+		else:
+			_finish_code(task, d))
+
+
+func _answer_code(task: Task, d: Dictionary) -> void:
+	var lid := mesh.answer(d.d, d.c)
+	mesh.set_info(lid, "their_fp", str(d.fp))
+	var info := _gathered(task, lid)
+	if info.is_empty():
+		return
+	task.put_extra("reply", Invite.encode_rtc({"k": "a", "lid": str(d.lid), "fp": fp16(),
+		"d": info.desc, "c": info.cands}))
+	task.asking()
+	var s := mesh.wait_for(lid, ["connected"], Rtc.PENDING_MS, task.stopping)
+	if s != "connected":
+		mesh.close_link(lid)
+		task.fail("They did not paste your reply code in time, or your two networks could not "
+			+ "reach each other. Make a new code and try again." if s != "stopped" else "Stopped.")
+		return
+	var pipe := _stream(task, lid, "your friend")
+	if pipe == null:
+		return
+	var hello := Link.client_hello(pipe, key, pub_pem, id, name, str(d.fp), "", str(d.tk))
+	if hello.has("why"):
+		pipe.close()
+		mesh.close_link(lid)
+		task.fail(str(hello.why))
+		return
+	pipe.send({"t": "bye"})
+	pipe.close()
+	mesh.set_info(lid, "peer", hello.id)
+	_remember(hello.id, {"name": hello.name, "their_name": hello.name, "pub": hello.pub, "fp16": str(d.fp)})
+	task.succeed({"peer": hello.id, "name": hello.name})
+
+
+func _finish_code(task: Task, d: Dictionary) -> void:
+	var lid := str(d.lid)
+	var info := mesh.info(lid)
+	if info.get("role", "") != "offer" or info.get("state", "") != "waiting":
+		task.fail("That reply is for a code this Purrbox no longer has, or one that was already "
+			+ "used. Make a new code and swap again.")
+		return
+	mesh.set_info(lid, "their_fp", str(d.fp))
+	mesh.complete(lid, d.d, d.c)
+	var s := mesh.wait_for(lid, ["connected"], 60000, task.stopping)
+	if s != "connected":
+		task.fail(str(mesh.info(lid).get("why", "")) if not str(mesh.info(lid).get("why", "")).is_empty()
+			else "Could not reach them. Your two networks may not allow a direct connection.")
+		mesh.close_link(lid)
+		return
+	var deadline := Time.get_ticks_msec() + 30000
+	while str(mesh.info(lid).get("peer", "")).is_empty():
+		if Time.get_ticks_msec() > deadline or task.stopping():
+			task.fail("Connected, but their Purrbox never introduced itself. Make a new code and try again.")
+			mesh.close_link(lid)
+			return
+		OS.delay_msec(20)
+	var pid := str(mesh.info(lid).peer)
+	var who := ""
+	for p: Dictionary in peers():
+		if p.id == pid:
+			who = str(p.name)
+	task.succeed({"peer": pid, "name": who})
 
 
 func list(peer_id: String) -> Task:
