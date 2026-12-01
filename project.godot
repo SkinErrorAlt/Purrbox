@@ -1,0 +1,35 @@
+config_version=5
+
+[application]
+
+config/name="Purrbox"
+config/description="A local first media hub."
+run/main_scene="res://UI/Shell.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://UI/icon.svg"
+
+[autoload]
+
+Cfg="*res://Core/cfg.gd"
+Bus="*res://Core/bus.gd"
+Jobs="*res://Core/jobs.gd"
+Index="*res://Core/index.gd"
+Scanner="*res://Core/scanner.gd"
+Look="*res://Core/look.gd"
+Naming="*res://Core/naming.gd"
+Icons="*res://Core/icons.gd"
+Identity="*res://Core/identity.gd"
+Sealed="*res://Core/sealed.gd"
+Thumbs="*res://Core/thumbs.gd"
+Modules="*res://Core/modules.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=1

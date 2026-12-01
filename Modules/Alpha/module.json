@@ -1,0 +1,28 @@
+{
+  "id": "alpha",
+  "label": "Alpha",
+  "author": "Purrbox",
+  "version": "0.1",
+  "blurb": "A module that draws one label. It exists to prove the door works.",
+  "tier": "small",
+  "entry": "alpha.gd",
+  "min_width": 320,
+
+  "touches": [],
+  "sync": [],
+
+  "wrapped": {
+    "summary": "opens",
+    "layout": "stat_row"
+  },
+
+  "settings": {
+    "greeting": {
+      "label": "What it says",
+      "answers": ["Alpha", "Hello", "Still here"],
+      "default": "Alpha",
+      "why": "The word on the screen. Nothing else reads it.",
+      "preview": "live:greeting"
+    }
+  }
+}

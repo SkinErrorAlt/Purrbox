@@ -1,0 +1,28 @@
+{
+  "id": "beta",
+  "label": "Beta",
+  "author": "Purrbox",
+  "version": "0.1",
+  "blurb": "A module that draws one label. It exists to prove the door works.",
+  "tier": "small",
+  "entry": "beta.gd",
+  "min_width": 320,
+
+  "touches": [],
+  "sync": [],
+
+  "wrapped": {
+    "summary": "opens",
+    "layout": "stat_row"
+  },
+
+  "settings": {
+    "greeting": {
+      "label": "What it says",
+      "answers": ["Beta", "Hello", "Still here"],
+      "default": "Beta",
+      "why": "The word on the screen. Nothing else reads it.",
+      "preview": "live:greeting"
+    }
+  }
+}

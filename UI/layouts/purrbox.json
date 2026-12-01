@@ -1,0 +1,17 @@
+{
+  "id": "purrbox",
+  "label": "Purrbox",
+  "chrome": {
+    "rail": "left",
+    "rail_collapsed": 76,
+    "rail_expanded": 216,
+    "topbar_height": 64,
+    "frame": "none"
+  },
+  "page": {
+    "gutter_desktop": 40,
+    "gutter_mobile": 16,
+    "boxed": true,
+    "box_inset": 32
+  }
+}

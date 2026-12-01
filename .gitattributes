@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.gif binary
+*.mp4 binary
+*.ogg binary
+*.wav binary
+*.ttf binary
+*.otf binary
+*.dll binary
+*.so binary
+*.dylib binary

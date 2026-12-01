@@ -1,0 +1,50 @@
+{
+  "id": "xp",
+  "label": "Windows XP",
+  "chrome": {
+    "rail": "bottom",
+    "rail_collapsed": 34,
+    "rail_expanded": 34,
+    "topbar_height": 28,
+    "frame": "window"
+  },
+  "page": {
+    "gutter_desktop": 6,
+    "gutter_mobile": 4,
+    "boxed": false,
+    "box_inset": 0
+  },
+  "transitions": {
+    "base": {
+      "kind": "none",
+      "msec": 0
+    },
+    "page": {
+      "kind": "none",
+      "msec": 0
+    },
+    "module": {
+      "kind": "fade",
+      "msec": 90
+    }
+  },
+  "pairings": {
+    "purrbox": {
+      "label": "Soft chrome",
+      "says": "The XP theme keeps its taskbar and window frame, and the Purrbox style rounds them and drops the bevels rather than pretending to be Luna.",
+      "panels": "soft_window"
+    }
+  },
+  "setup": {
+    "shape": "wizard",
+    "steps": "banner_left",
+    "banner_width": 176,
+    "head": "band",
+    "foot": "groove",
+    "card": [
+      860,
+      500
+    ],
+    "frame": true
+  }
+}

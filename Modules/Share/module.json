@@ -1,0 +1,29 @@
+{
+  "id": "share",
+  "label": "Share",
+  "author": "Purrbox",
+  "version": "0.1",
+  "blurb": "Send files of any size to friends, and get theirs.",
+  "tier": "main",
+  "entry": "share.gd",
+  "min_width": 380,
+  "background": true,
+
+  "touches": [],
+  "sync": [],
+
+  "wrapped": {
+    "summary": "files",
+    "layout": "stat_row"
+  },
+
+  "settings": {
+    "limit": {
+      "label": "Biggest file you will accept",
+      "answers": ["10 GB", "50 GB", "100 GB", "500 GB", "No limit"],
+      "default": "100 GB",
+      "why": "Anything bigger is turned away before a single byte arrives, so nobody can fill your disk.",
+      "preview": "live:limit"
+    }
+  }
+}

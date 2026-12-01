@@ -1,0 +1,43 @@
+{
+  "id": "quiet",
+  "label": "Quiet",
+  "chrome": {
+    "rail": "left",
+    "rail_collapsed": 56,
+    "rail_expanded": 180,
+    "topbar_height": 48,
+    "frame": "none"
+  },
+  "page": {
+    "gutter_desktop": 24,
+    "gutter_mobile": 12,
+    "boxed": false,
+    "box_inset": 0
+  },
+  "transitions": {
+    "base": {
+      "kind": "fade",
+      "msec": 120
+    },
+    "page": {
+      "kind": "fade",
+      "msec": 120
+    },
+    "module": {
+      "kind": "fade",
+      "msec": 140
+    }
+  },
+  "setup": {
+    "shape": "column",
+    "steps": "top_strip",
+    "column_width": 560,
+    "head": "none",
+    "foot": "inline",
+    "card": [
+      560,
+      460
+    ],
+    "frame": false
+  }
+}

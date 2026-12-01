@@ -1,0 +1,11 @@
+.godot/
+.import/
+export/
+*.tmp
+*.log
+Docs/Notes/*.local.*
+Tools/godot_path.txt
+Tools/screen.txt
+Projects/
+Engine/
+Tools/version.txt

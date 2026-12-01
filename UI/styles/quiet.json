@@ -1,0 +1,58 @@
+{
+  "id": "quiet",
+  "label": "Quiet",
+  "author": "Purrbox",
+  "construction": "flat",
+  "colors": {
+    "bg": "#111316",
+    "bg_deep": "#0D0E10",
+    "surface": "#17191C",
+    "surface_alt": "#1E2125",
+    "border": "#25282D",
+    "text": "#F1F2F3",
+    "text_dim": "#9DA2A8",
+    "text_faint": "#828890",
+    "accent": "#F1F2F3",
+    "accent_deep": "#C9CCD0",
+    "on_accent": "#0D0E10",
+    "success": "#F1F2F3",
+    "warning": "#F1F2F3",
+    "danger": "#F1F2F3",
+    "title_a": "#17191C",
+    "title_b": "#17191C",
+    "title_gloss": "#25282D",
+    "title_text": "#F1F2F3",
+    "frame": "#25282D",
+    "pane_body": "#17191C",
+    "pane_edge": "#25282D",
+    "glow": "#F1F2F3"
+  },
+  "metrics": {
+    "radius": 8,
+    "card_radius": 10,
+    "chip_radius": 8,
+    "border_width": 1,
+    "pad_x": 14,
+    "pad_y": 8,
+    "row_height": 40,
+    "control_height": 34,
+    "titlebar_height": 40,
+    "font_size": 14,
+    "font_size_small": 12,
+    "font_size_tiny": 11,
+    "font_size_head": 18,
+    "font_size_title": 24,
+    "touch_target": 44,
+    "mouse_target": 24
+  },
+  "fonts": {
+    "body": [
+      "res://Assets/fonts/Nunito.ttf"
+    ],
+    "head": [
+      "res://Assets/fonts/Quicksand.ttf"
+    ],
+    "body_weight": 500,
+    "head_weight": 700
+  }
+}

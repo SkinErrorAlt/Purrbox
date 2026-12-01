@@ -1,0 +1,15 @@
+{
+  "id": "setup",
+  "label": "Setup",
+  "author": "Purrbox",
+  "version": "0.1",
+  "blurb": "The six questions Purrbox asks the first time you open it.",
+  "tier": "main",
+  "entry": "setup.gd",
+  "min_width": 320,
+
+  "touches": [],
+  "sync": [],
+
+  "settings": {}
+}

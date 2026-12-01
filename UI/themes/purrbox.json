@@ -1,0 +1,64 @@
+{
+  "id": "purrbox",
+  "label": "Purrbox",
+  "chrome": {
+    "rail": "left",
+    "rail_collapsed": 76,
+    "rail_expanded": 216,
+    "topbar_height": 64,
+    "frame": "window"
+  },
+  "page": {
+    "gutter_desktop": 40,
+    "gutter_mobile": 16,
+    "boxed": true,
+    "box_inset": 32
+  },
+  "transitions": {
+    "base": {
+      "kind": "fade",
+      "msec": 160
+    },
+    "page": {
+      "kind": "fade",
+      "msec": 160
+    },
+    "tab": {
+      "kind": "slide",
+      "msec": 130
+    },
+    "section": {
+      "kind": "fade",
+      "msec": 110
+    },
+    "module": {
+      "kind": "fade_scale",
+      "msec": 200
+    }
+  },
+  "pairings": {
+    "xp": {
+      "label": "XP windows",
+      "says": "The Purrbox theme keeps floating panels for now playing, jobs and previews. With the Windows XP style those become real XP windows with a title bar, a close box and a taskbar button, instead of a generic panel.",
+      "panels": "xp_window",
+      "transitions": {
+        "base": {
+          "kind": "none",
+          "msec": 0
+        }
+      }
+    }
+  },
+  "setup": {
+    "shape": "rail",
+    "steps": "rail_left",
+    "rail_width": 210,
+    "head": "titlebar",
+    "frame": true,
+    "foot": "bar",
+    "card": [
+      900,
+      500
+    ]
+  }
+}

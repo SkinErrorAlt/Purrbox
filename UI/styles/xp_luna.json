@@ -1,0 +1,148 @@
+{
+  "id": "xp_luna",
+  "label": "Windows XP (Luna CSS)",
+  "author": "Purrbox",
+  "construction": "luna",
+  "colors": {
+    "bg": "#5A7EDC",
+    "bg_deep": "#3F5FBF",
+    "surface": "#ECE9D8",
+    "surface_alt": "#F5F3E9",
+    "border": "#ACA899",
+    "text": "#000000",
+    "text_dim": "#3B3B3B",
+    "text_faint": "#636363",
+    "accent": "#316AC5",
+    "accent_deep": "#0054E3",
+    "on_accent": "#FFFFFF",
+    "success": "#009B00",
+    "warning": "#D08700",
+    "danger": "#D8514B",
+    "face_hi": "#FFFFFF",
+    "shadow": "#ACA899",
+    "dark_shadow": "#716F64",
+    "window": "#FFFFFF",
+    "title_a": "#0A246A",
+    "title_b": "#0054E3",
+    "title_c": "#3D91F0",
+    "title_gloss": "#A5C8F5",
+    "title_text": "#FFFFFF",
+    "frame": "#0054E3",
+    "frame_inner": "#2E6FE8",
+    "pane_header_a": "#6375D6",
+    "pane_header_b": "#5A6FD0",
+    "pane_body": "#D6DFF7",
+    "pane_edge": "#B4C4EE",
+    "progress": "#009B00",
+    "progress_bg": "#D6D2C2",
+    "start_a": "#379634",
+    "start_b": "#55B848",
+    "glow": "#3D91F0"
+  },
+  "metrics": {
+    "radius": 0,
+    "card_radius": 0,
+    "chip_radius": 0,
+    "border_width": 2,
+    "pad_x": 14,
+    "pad_y": 5,
+    "row_height": 38,
+    "control_height": 29,
+    "titlebar_height": 30,
+    "font_size": 14,
+    "font_size_small": 11,
+    "font_size_tiny": 11,
+    "font_size_head": 22,
+    "font_size_title": 22,
+    "touch_target": 44,
+    "mouse_target": 24
+  },
+  "fonts": {
+    "body": [
+      "C:/Windows/Fonts/tahoma.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+      "res://Assets/fonts/Nunito.ttf"
+    ],
+    "head": [
+      "C:/Windows/Fonts/trebucbd.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+      "res://Assets/fonts/Nunito.ttf"
+    ],
+    "body_weight": 400,
+    "head_weight": 700
+  },
+  "button": {
+    "radius": 3,
+    "edge": "#003C74",
+    "stops": [
+      [
+        0.0,
+        "#FFFFFF"
+      ],
+      [
+        0.86,
+        "#ECEBE5"
+      ],
+      [
+        1.0,
+        "#D8D0C4"
+      ]
+    ],
+    "down": [
+      [
+        0.0,
+        "#CDCAC3"
+      ],
+      [
+        0.08,
+        "#E3E3DB"
+      ],
+      [
+        0.94,
+        "#E5E5DE"
+      ],
+      [
+        1.0,
+        "#F2F2F1"
+      ]
+    ],
+    "accent_stops": [
+      [
+        0.0,
+        "#7FB0EE"
+      ],
+      [
+        0.12,
+        "#3C7FD8"
+      ],
+      [
+        0.86,
+        "#215FBE"
+      ],
+      [
+        1.0,
+        "#4E8FDD"
+      ]
+    ],
+    "hover_ring": [
+      [
+        "#FFF0CF",
+        "#FDD889"
+      ],
+      [
+        "#FBC761",
+        "#E5A01A"
+      ]
+    ],
+    "focus_ring": [
+      [
+        "#CEE7FF",
+        "#98B8EA"
+      ],
+      [
+        "#BCD4F6",
+        "#89ADE4"
+      ]
+    ]
+  }
+}

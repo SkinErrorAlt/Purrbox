@@ -1,0 +1,17 @@
+{
+  "id": "quiet",
+  "label": "Quiet",
+  "chrome": {
+    "rail": "left",
+    "rail_collapsed": 56,
+    "rail_expanded": 180,
+    "topbar_height": 48,
+    "frame": "none"
+  },
+  "page": {
+    "gutter_desktop": 24,
+    "gutter_mobile": 12,
+    "boxed": false,
+    "box_inset": 0
+  }
+}

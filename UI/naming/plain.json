@@ -1,0 +1,25 @@
+{
+  "id": "plain",
+  "label": "Plain names",
+  "author": "Purrbox",
+  "names": {
+    "app.name": "Media Box",
+    "app.setup": "Set up Media Box",
+    "module.settings": "Settings",
+    "module.files": "Files",
+    "module.video": "Video",
+    "module.audio": "Music",
+    "module.editor": "Editor",
+    "module.share": "Share",
+    "module.photos": "Photos",
+    "module.camera": "Camera",
+    "module.paint": "Draw",
+    "module.wrapped": "Year",
+    "module.board": "Canvas",
+    "module.subs": "Subtitles",
+    "module.viewer": "Viewer",
+    "module.tube": "Channels",
+    "module.photoeditor": "Photo Editor",
+    "module.shelf": "Shelf"
+  }
+}

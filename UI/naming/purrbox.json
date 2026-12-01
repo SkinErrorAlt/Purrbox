@@ -1,0 +1,27 @@
+{
+  "id": "purrbox",
+  "label": "Purrbox names",
+  "author": "Purrbox",
+  "names": {
+    "app.name": "Purrbox",
+    "app.setup": "Set up Purrbox",
+    "module.alpha": "Alpha",
+    "module.beta": "Beta",
+    "module.settings": "Settings",
+    "module.files": "Files",
+    "module.video": "Purrflix",
+    "module.audio": "Purrtify",
+    "module.editor": "Purrmiere",
+    "module.share": "Purrbox Connect",
+    "module.photos": "Photos",
+    "module.camera": "Lens",
+    "module.paint": "Paint",
+    "module.wrapped": "Wrapped",
+    "module.board": "Board",
+    "module.subs": "Subs",
+    "module.viewer": "File Viewer",
+    "module.tube": "Tube",
+    "module.photoeditor": "Photo Editor",
+    "module.shelf": "Shelf"
+  }
+}

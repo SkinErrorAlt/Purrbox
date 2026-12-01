@@ -1,0 +1,35 @@
+{
+  "id": "settings",
+  "label": "Settings",
+  "author": "Purrbox",
+  "version": "0.1",
+  "blurb": "Where you rebuild Purrbox into the one you wanted.",
+  "tier": "main",
+  "entry": "settings.gd",
+  "min_width": 420,
+
+  "touches": [],
+  "sync": [],
+
+  "wrapped": {
+    "summary": "changes",
+    "layout": "stat_row"
+  },
+
+  "settings": {
+    "precision": {
+      "label": "How many decimals a number shows",
+      "answers": ["whole", "one", "two"],
+      "default": "two",
+      "why": "Whether a value reads as #, #.# or #.## everywhere in Purrbox.",
+      "preview": "live:precision"
+    },
+    "rounding": {
+      "label": "How a number gets shortened",
+      "answers": ["nearest", "up", "down", "cut"],
+      "default": "nearest",
+      "why": "Rounding to the nearest, always up, always down, or cutting the value where it is without rounding at all.",
+      "preview": "live:rounding"
+    }
+  }
+}
